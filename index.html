@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>P1</title>
+<style>
+  /* ================= A4 報表列印樣式 (單頁 A4 1:1 比例) ================= */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  .a4-sheet {
+    width: 210mm;
+    height: 296.5mm;
+    box-sizing: border-box;
+    padding: 19mm 18mm 18mm 18mm;
+    background: #ffffff;
+    color: #000000;
+    font-family: 'Times New Roman', 'PMingLiU', 'MingLiU', 'Songti TC', serif;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .doc-name {
+    font-size: 13.5pt;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2.5px;
+    margin-bottom: 5.5mm;
+    line-height: 1.2;
+    min-height: 5.5mm;
+  }
+  .doc-name-placeholder {
+    font-family: 'Microsoft JhengHei', 'PingFang HK', sans-serif;
+    font-size: 11pt;
+    font-weight: 600;
+    color: #94a3b8;
+    text-decoration: none;
+    border-bottom: 1px dashed #cbd5e1;
+    padding-bottom: 2px;
+  }
+  .doc-cal {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 1pt solid #000;
+  }
+  .doc-cal th, .doc-cal td {
+    border: 1pt solid #000;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  .doc-cal-ym {
+    font-size: 15.5pt;
+    font-weight: 700;
+    text-align: center;
+    height: 8.2mm;
+    letter-spacing: 0.4px;
+  }
+  .doc-cal-sub {
+    font-size: 13.5pt;
+    font-weight: 700;
+    text-align: center;
+    height: 7.2mm;
+  }
+  .doc-cal-dow {
+    font-size: 11.5pt;
+    font-weight: 700;
+    text-align: center;
+    height: 6.2mm;
+  }
+  .doc-cal-cell {
+    height: 12.2mm;
+    vertical-align: top;
+    padding: 0.9mm 1.5mm 0.7mm 1.5mm !important;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+  .doc-cal-cell.empty-cell {
+    cursor: default;
+  }
+  .doc-day-num {
+    text-align: center;
+    font-size: 11.5pt;
+    line-height: 1.15;
+    height: 5.2mm;
+  }
+  .doc-day-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 11.5pt;
+    line-height: 1.15;
+    height: 5.2mm;
+    white-space: nowrap;
+  }
+  .doc-day-status .lbl-compact {
+    font-size: 9.5pt;
+  }
+  .doc-rcpt-wrap {
+    margin-top: 10.5mm;
+  }
+  .doc-rcpt {
+    width: 57.143%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 1pt solid #000;
+  }
+  .doc-rcpt th, .doc-rcpt td {
+    border: 1pt solid #000;
+    box-sizing: border-box;
+  }
+  .doc-rcpt-title {
+    font-size: 13.5pt;
+    font-weight: 700;
+    text-align: center;
+    height: 7.2mm;
+  }
+  .doc-rcpt-hdr {
+    font-size: 11.5pt;
+    font-weight: 700;
+    text-align: center;
+    height: 6.2mm;
+  }
+  .doc-rcpt td {
+    height: 6.1mm;
+    font-size: 11.5pt;
+    padding: 0.4mm 1.6mm;
+    line-height: 1.15;
+  }
+  .doc-rcpt td.col-date {
+    text-align: center;
+    font-size: 11pt;
+    padding: 0.4mm 1mm;
+    white-space: nowrap;
+  }
+  .doc-rcpt td.col-desc {
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .doc-rcpt td.col-sub-lbl {
+    text-align: right;
+    padding-right: 2mm;
+  }
+  .acct-cell {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+    white-space: nowrap;
+  }
+  .doc-summary-wrap {
+    margin-top: 10.5mm;
+  }
+  .doc-summary {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .doc-summary td {
+    font-size: 13.5pt;
+    font-weight: 700;
+    vertical-align: bottom;
+    padding: 0 1mm 0.5mm 1mm;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  .doc-summary td.sum-lbl {
+    text-align: center;
+  }
+  .doc-summary td.sum-lbl-left {
+    text-align: left;
+    padding-left: 1.5mm;
+  }
+  .doc-summary td.sum-single-ul {
+    border-bottom: 1pt solid #000;
+    padding: 0 1.8mm 0.5mm 1.8mm;
+  }
+  .doc-summary td.sum-double-ul {
+    border-bottom: 3pt double #000;
+    padding: 0 1.8mm 0.5mm 1.8mm;
+  }
+  .a4-sheet.compact-mode {
+    padding: 13mm 16mm 12mm 16mm;
+  }
+  .a4-sheet.compact-mode .doc-cal-cell {
+    height: 10.4mm;
+  }
+  .a4-sheet.compact-mode .doc-rcpt-wrap,
+  .a4-sheet.compact-mode .doc-summary-wrap {
+    margin-top: 6mm;
+  }
+  .a4-sheet.compact-mode .doc-rcpt td {
+    height: 5.1mm;
+    font-size: 10.5pt;
+  }
+
+  /* ================= 極簡控制介面樣式 ================= */
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --green: #059669;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Microsoft JhengHei', 'PingFang HK', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+  }
+  .app-layout {
+    display: grid;
+    grid-template-columns: 430px 1fr;
+    min-height: 100vh;
+  }
+  @media (max-width: 1120px) {
+    .app-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+  .sidebar {
+    background: #f8fafc;
+    border-right: 1px solid var(--border);
+    padding: 18px 18px 24px 18px;
+    overflow-y: auto;
+    max-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  @media (max-width: 1120px) {
+    .sidebar {
+      max-height: none;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+  }
+  .app-header h1 {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 3px 0;
+    color: #0f172a;
+  }
+  .app-header p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .step-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .step-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .auto-badge {
+    font-size: 11px;
+    color: #059669;
+    background: #ecfdf5;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  input[type="text"],
+  input[type="number"],
+  select {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-family: inherit;
+    color: var(--text);
+    background: #fff;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 98px;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .ym-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .ym-display {
+    flex: 1;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 6px 8px;
+    white-space: nowrap;
+  }
+  .btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #1e293b;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.12s ease;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+  .btn-xs {
+    padding: 3px 8px;
+    font-size: 11.5px;
+    border-radius: 6px;
+  }
+  .btn-primary-sm {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .btn-primary-sm:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+  .btn-export {
+    background: var(--green);
+    border: none;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 12px 16px;
+    width: 100%;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+    transition: background 0.15s ease;
+  }
+  .btn-export:hover {
+    background: #047857;
+  }
+
+  /* 公眾假期列 */
+  .ph-bar {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 7px 9px;
+    margin-bottom: 9px;
+  }
+  .ph-bar-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+  }
+  .ph-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 5px;
+  }
+  .ph-tag {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .sync-msg {
+    font-size: 11.5px;
+    color: #059669;
+    margin-top: 4px;
+    display: none;
+  }
+  .hint-line {
+    font-size: 12px;
+    color: #475569;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  /* 小日曆 */
+  .mini-cal {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .mini-dow {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    padding-bottom: 2px;
+  }
+  .mini-day {
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 4px 2px;
+    text-align: center;
+    cursor: pointer;
+    min-height: 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    transition: transform 0.08s ease;
+  }
+  .mini-day:hover {
+    transform: translateY(-1px);
+    border-color: #64748b;
+  }
+  .mini-day.empty {
+    background: transparent;
+    border-color: transparent;
+    pointer-events: none;
+  }
+  .mini-day .md-num {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .mini-day .md-tag {
+    font-size: 10px;
+    font-weight: 600;
+    margin-top: 2px;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mini-day.st-work  { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  .mini-day.st-sun   { background: #f1f5f9; border-color: #e2e8f0; color: #64748b; }
+  .mini-day.st-ph    { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+  .mini-day.st-leave { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+
+  .cal-summary {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #334155;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  /* 單據列 */
+  .rcpt-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rcpt-row {
+    display: grid;
+    grid-template-columns: 110px 1fr 82px 28px;
+    gap: 5px;
+    align-items: center;
+  }
+  .rcpt-row input {
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+  .date-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .date-wrap input[type="text"] {
+    padding-right: 28px;
+  }
+  .date-btn {
+    position: absolute;
+    right: 3px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    padding: 3px 4px;
+    border-radius: 5px;
+  }
+  .date-btn:hover {
+    background: #e2e8f0;
+  }
+  .date-native {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    border: 0;
+    padding: 0;
+  }
+  .btn-del {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+  }
+  .btn-del:hover {
+    color: #dc2626;
+    background: #fef2f2;
+  }
+  .cap-tip {
+    margin-top: 7px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 7px;
+    padding: 6px 9px;
+    font-size: 12px;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* 總數及輸出卡 */
+  .total-box {
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 10px;
+    padding: 11px 13px;
+    margin-bottom: 10px;
+  }
+  .tot-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: #cbd5e1;
+    margin-bottom: 4px;
+  }
+  .tot-grand {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #334155;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #34d399;
+  }
+  .print-tip {
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 7px;
+    line-height: 1.4;
+  }
+
+  /* 右側預覽區 */
+  .preview-pane {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: auto;
+    background: #cbd5e1;
+  }
+  .preview-caption {
+    font-size: 12px;
+    color: #334155;
+    background: rgba(255, 255, 255, 0.88);
+    padding: 4px 14px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .a4-frame {
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+    background: #fff;
+  }
+  .a4-frame .doc-cal-cell:not(.empty-cell):hover {
+    background-color: #eff6ff;
+  }
+
+  /* 列印時只輸出 A4 紙本身 */
+  @media print {
+    html, body {
+      width: 210mm;
+      height: 297mm;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #fff !important;
+      overflow: hidden !important;
+    }
+    .sidebar,
+    .preview-caption,
+    .doc-name-placeholder {
+      display: none !important;
+    }
+    .app-layout {
+      display: block !important;
+      min-height: auto !important;
+    }
+    .preview-pane {
+      padding: 0 !important;
+      margin: 0 !important;
+      background: #fff !important;
+      overflow: visible !important;
+    }
+    .a4-frame {
+      box-shadow: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- 左側：極簡 3 步設定面板 -->
+  <aside class="sidebar">
+    <div class="app-header">
+      <h1>車費及單據報銷</h1>
+    </div>
+
+    <!-- 基本資料 -->
+    <div class="card">
+      <div>
+        <label class="field-label" for="inpName"><span>姓名</span></label>
+        <input type="text" id="inpName" placeholder="Chan Tai Man" autocomplete="off" oninput="onBasicChange()" />
+      </div>
+      <div class="row-2">
+        <div>
+          <div class="field-label">
+            <span>月份</span>
+            <button class="btn btn-xs" id="btnGoToday" style="display:none;" onclick="goSystemMonth()">本月</button>
+          </div>
+          <div class="ym-ctrl">
+            <button class="btn" onclick="shiftMonth(-1)">◀</button>
+            <div class="ym-display" id="ymDisplay"></div>
+            <button class="btn" onclick="shiftMonth(1)">▶</button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="inpFare"><span>每日車資</span></label>
+          <input type="number" id="inpFare" min="0" step="1" value="18" oninput="onBasicChange()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 點選休假日子 -->
+    <div class="card">
+      <div class="step-hdr">
+        <span class="step-title">點選休假日子</span>
+        <button class="btn btn-xs" onclick="resetCurrentMonth()">重設</button>
+      </div>
+
+      <div class="ph-bar">
+        <div class="ph-bar-top">
+          <span>公眾假期</span>
+          <button class="btn btn-xs" id="btnSync" onclick="syncHolidays(false)">同步</button>
+        </div>
+        <div class="ph-tags" id="phTags"></div>
+        <div class="sync-msg" id="syncMsg"></div>
+      </div>
+
+      <div class="mini-cal" id="miniCal"></div>
+      <div class="cal-summary" id="calSummary"></div>
+    </div>
+
+    <!-- 單據 -->
+    <div class="card">
+      <div class="step-hdr">
+        <span class="step-title">全部單據</span>
+        <button class="btn btn-primary-sm" onclick="addReceipt()">＋ 新增</button>
+      </div>
+      <div class="rcpt-list" id="rcptList"></div>
+      <div class="cap-tip" id="capTip">
+        <span>電話費上限 $100</span>
+        <button class="btn btn-xs" onclick="capPhoneFee()">改為 $100</button>
+      </div>
+    </div>
+
+    <!-- 總數與輸出 -->
+    <div class="card">
+      <div class="total-box">
+        <div class="tot-line">
+          <span>全部單據</span>
+          <strong id="txtSubTotal">$ 100.00</strong>
+        </div>
+        <div class="tot-line">
+          <span id="txtFareDesc">+ 車資</span>
+          <strong id="txtFareTotal">$ 0.00</strong>
+        </div>
+        <div class="tot-grand">
+          <span>= 總數</span>
+          <span id="txtGrandTotal">$ 100.00</span>
+        </div>
+      </div>
+
+      <button class="btn-export" onclick="exportPdf()">輸出 PDF</button>
+    </div>
+  </aside>
+
+  <!-- 右側：A4 預覽 -->
+  <main class="preview-pane">
+    <div class="a4-frame">
+      <div id="a4Sheet" class="a4-sheet"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* =========================================================================
+   香港政府 1823 官方公眾假期資料 (2025–2027 內建，並支援跨網域同步未來年份)
+   ========================================================================= */
+const BUILTIN_HK_HOLIDAYS = {
+  // 2025
+  "2025-01-01": "一月一日",
+  "2025-01-29": "農曆年初一",
+  "2025-01-30": "農曆年初二",
+  "2025-01-31": "農曆年初三",
+  "2025-04-04": "清明節",
+  "2025-04-18": "耶穌受難節",
+  "2025-04-19": "耶穌受難節翌日",
+  "2025-04-21": "復活節星期一",
+  "2025-05-01": "勞動節",
+  "2025-05-05": "佛誕",
+  "2025-05-31": "端午節",
+  "2025-07-01": "香港特別行政區成立紀念日",
+  "2025-10-01": "國慶日",
+  "2025-10-07": "中秋節翌日",
+  "2025-10-29": "重陽節",
+  "2025-12-25": "聖誕節",
+  "2025-12-26": "聖誕節後第一個周日",
+  // 2026
+  "2026-01-01": "一月一日",
+  "2026-02-17": "農曆年初一",
+  "2026-02-18": "農曆年初二",
+  "2026-02-19": "農曆年初三",
+  "2026-04-03": "耶穌受難節",
+  "2026-04-04": "耶穌受難節翌日",
+  "2026-04-06": "清明節翌日",
+  "2026-04-07": "復活節星期一翌日",
+  "2026-05-01": "勞動節",
+  "2026-05-25": "佛誕翌日",
+  "2026-06-19": "端午節",
+  "2026-07-01": "香港特別行政區成立紀念日",
+  "2026-09-26": "中秋節翌日",
+  "2026-10-01": "國慶日",
+  "2026-10-19": "重陽節翌日",
+  "2026-12-25": "聖誕節",
+  "2026-12-26": "聖誕節後第一個周日",
+  // 2027
+  "2027-01-01": "一月一日",
+  "2027-02-06": "農曆年初一",
+  "2027-02-08": "農曆年初三",
+  "2027-02-09": "農曆年初四",
+  "2027-03-26": "耶穌受難節",
+  "2027-03-27": "耶穌受難節翌日",
+  "2027-03-29": "復活節星期一",
+  "2027-04-05": "清明節",
+  "2027-05-01": "勞動節",
+  "2027-05-13": "佛誕",
+  "2027-06-09": "端午節",
+  "2027-07-01": "香港特別行政區成立紀念日",
+  "2027-09-16": "中秋節翌日",
+  "2027-10-01": "國慶日",
+  "2027-10-08": "重陽節",
+  "2027-12-25": "聖誕節",
+  "2027-12-27": "聖誕節後第一個周日"
+};
+
+const DOW_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+function shortenHolidayName(fullName) {
+  if (!fullName) return "假期";
+  const s = fullName.trim();
+  if (s === "一月一日" || s.includes("元旦")) return "元旦";
+  if (s.includes("年初一")) return "年初一";
+  if (s.includes("年初二")) return "年初二";
+  if (s.includes("年初三")) return "年初三";
+  if (s.includes("年初四")) return "年初四";
+  if (s.includes("受難節翌日")) return "受難翌日";
+  if (s.includes("受難節")) return "受難節";
+  if (s.includes("清明")) return "清明";
+  if (s.includes("復活節")) return "復活節";
+  if (s.includes("勞動節")) return "勞動節";
+  if (s.includes("佛誕")) return "佛誕";
+  if (s.includes("端午")) return "端午";
+  if (s.includes("成立紀念日") || s.includes("回歸")) return "回歸";
+  if (s.includes("中秋")) return "中秋";
+  if (s.includes("國慶")) return "國慶";
+  if (s.includes("重陽")) return "重陽";
+  if (s.includes("聖誕節後") || s.includes("聖誕節翌日") || s.includes("聖誕翌日")) return "聖誕翌日";
+  if (s.includes("聖誕")) return "聖誕";
+  return s.length > 4 ? s.slice(0, 4) : s;
+}
+
+/* =========================================================================
+   全新空白工作階段（自動讀取系統當月日期，不儲存個人紀錄）
+   ========================================================================= */
+try { localStorage.removeItem("schindler_reimb_state_v1"); } catch (e) {}
+
+const sysNow = new Date();
+let currentYear = sysNow.getFullYear();
+let currentMonth = sysNow.getMonth() + 1;
+let userManuallyShiftedMonth = false;
+let employeeName = "";
+let dailyFare = 18;
+let holidaysMap = Object.assign({}, BUILTIN_HK_HOLIDAYS);
+let syncedYears = new Set([2025, 2026, 2027]);
+
+const sessionMonths = {};
+
+function pad2(n) {
+  return n < 10 ? "0" + n : "" + n;
+}
+
+function getMonthSession(y, m) {
+  const key = `${y}-${pad2(m)}`;
+  if (!sessionMonths[key]) {
+    sessionMonths[key] = {
+      overrides: {},
+      receipts: [
+        { date: "", desc: "Mobile Service Fee", amount: 100 }
+      ]
+    };
+  }
+  return sessionMonths[key];
+}
+
+function resolveDay(y, m, d) {
+  const iso = `${y}-${pad2(m)}-${pad2(d)}`;
+  const dow = new Date(y, m - 1, d).getDay();
+  const mState = getMonthSession(y, m);
+  const ov = mState.overrides[iso];
+  const officialPh = holidaysMap[iso] || null;
+
+  if (ov === "LEAVE") {
+    return { iso, day: d, dow, type: "LEAVE", label: "休假", fare: 0, showDash: true, officialPh };
+  }
+  if (ov === "WORK") {
+    return { iso, day: d, dow, type: "WORK", label: "車資", fare: dailyFare, showDash: false, officialPh };
+  }
+
+  // 預設規則：星期日 -> 日休；香港公眾假期 -> 假期簡稱；其餘星期一至六 -> 車資
+  if (dow === 0) {
+    return { iso, day: d, dow, type: "SUN", label: "日休", fare: 0, showDash: false, officialPh };
+  }
+  if (officialPh) {
+    return { iso, day: d, dow, type: "PH", label: shortenHolidayName(officialPh), fare: 0, showDash: true, officialPh };
+  }
+  return { iso, day: d, dow, type: "WORK", label: "車資", fare: dailyFare, showDash: false, officialPh: null };
+}
+
+/* =========================================================================
+   互動操作：單擊直接切換「休假」⇄「預設車資」
+   ========================================================================= */
+function toggleDay(dayNum) {
+  if (!dayNum) return;
+  const iso = `${currentYear}-${pad2(currentMonth)}-${pad2(dayNum)}`;
+  const mState = getMonthSession(currentYear, currentMonth);
+  const current = resolveDay(currentYear, currentMonth, dayNum);
+  const dow = current.dow;
+  const isDefaultWork = (dow !== 0 && !holidaysMap[iso]);
+
+  if (current.fare > 0) {
+    // 目前計車資 -> 切換為假期（不計車資）
+    if (isDefaultWork) {
+      mState.overrides[iso] = "LEAVE";
+    } else {
+      delete mState.overrides[iso]; // 還原為原本的公眾假期或日休
+    }
+  } else {
+    // 目前為休假／公眾假期／日休 -> 切換為計預設車資
+    if (isDefaultWork) {
+      delete mState.overrides[iso]; // 還原為預設工作日車資
+    } else {
+      mState.overrides[iso] = "WORK";
+    }
+  }
+  renderAll();
+}
+
+function onBasicChange() {
+  employeeName = document.getElementById("inpName").value;
+  dailyFare = parseFloat(document.getElementById("inpFare").value) || 0;
+  renderPreviewAndTotals();
+  renderMiniCalendarOnly();
+}
+
+function shiftMonth(delta) {
+  userManuallyShiftedMonth = true;
+  let m = currentMonth + delta;
+  let y = currentYear;
+  if (m < 1) { m = 12; y--; }
+  if (m > 12) { m = 1; y++; }
+  currentYear = y;
+  currentMonth = m;
+  document.getElementById("syncMsg").style.display = "none";
+  if (!syncedYears.has(currentYear)) {
+    syncHolidays(true);
+  }
+  renderAll();
+}
+
+function goSystemMonth() {
+  const now = new Date();
+  currentYear = now.getFullYear();
+  currentMonth = now.getMonth() + 1;
+  userManuallyShiftedMonth = false;
+  document.getElementById("syncMsg").style.display = "none";
+  if (!syncedYears.has(currentYear)) {
+    syncHolidays(true);
+  }
+  renderAll();
+}
+
+function resetCurrentMonth() {
+  const mState = getMonthSession(currentYear, currentMonth);
+  mState.overrides = {};
+  renderAll();
+}
+
+/* 單據操作 */
+function addReceipt() {
+  const mState = getMonthSession(currentYear, currentMonth);
+  mState.receipts.push({ date: "", desc: "", amount: "" });
+  renderAll();
+}
+
+function removeReceipt(idx) {
+  const mState = getMonthSession(currentYear, currentMonth);
+  mState.receipts.splice(idx, 1);
+  renderAll();
+}
+
+function editReceipt(idx, field, val) {
+  const mState = getMonthSession(currentYear, currentMonth);
+  if (!mState.receipts[idx]) return;
+  mState.receipts[idx][field] = val;
+  renderPreviewAndTotals();
+}
+
+function openDatePicker(idx) {
+  const dp = document.getElementById(`dp_${idx}`);
+  if (!dp) return;
+  const mState = getMonthSession(currentYear, currentMonth);
+  const cur = (mState.receipts[idx] && mState.receipts[idx].date) || "";
+  const m = cur.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  dp.value = m ? `${m[3]}-${pad2(Number(m[2]))}-${pad2(Number(m[1]))}` : "";
+  if (typeof dp.showPicker === "function") {
+    try {
+      dp.showPicker();
+      return;
+    } catch (e) {}
+  }
+  dp.focus();
+  dp.click();
+}
+
+function pickReceiptDate(idx, isoVal) {
+  if (!isoVal) return;
+  const p = isoVal.split("-");
+  if (p.length === 3) {
+    const mState = getMonthSession(currentYear, currentMonth);
+    if (mState.receipts[idx]) {
+      mState.receipts[idx].date = `${p[2]}/${p[1]}/${p[0]}`;
+      renderAll();
+    }
+  }
+}
+
+function capPhoneFee() {
+  const mState = getMonthSession(currentYear, currentMonth);
+  mState.receipts.forEach(r => {
+    if ((r.desc || "").toLowerCase().includes("mobile") && parseFloat(r.amount) > 100) {
+      r.amount = 100;
+    }
+  });
+  renderAll();
+}
+
+/* 跨網域香港公眾假期同步（支援 GitHub Pages 純靜態網站） */
+async function syncHolidays(silent) {
+  const btn = document.getElementById("btnSync");
+  const msgEl = document.getElementById("syncMsg");
+  btn.disabled = true;
+  btn.textContent = "同步中";
+  try {
+    const res = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${currentYear}/HK`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const list = await res.json();
+    let count = 0;
+    if (Array.isArray(list)) {
+      list.forEach(item => {
+        if (item && item.date) {
+          if (!BUILTIN_HK_HOLIDAYS[item.date]) {
+            holidaysMap[item.date] = item.localName || item.name || "公眾假期";
+          }
+          count++;
+        }
+      });
+      syncedYears.add(currentYear);
+    }
+    renderAll();
+    msgEl.style.color = "#059669";
+    msgEl.textContent = `✓ 已同步 ${currentYear} 年公眾假期`;
+    msgEl.style.display = "block";
+  } catch (e) {
+    if (!silent) {
+      msgEl.style.color = "#b45309";
+      msgEl.textContent = syncedYears.has(currentYear)
+        ? `已內建 ${currentYear} 年公眾假期`
+        : `無法連線同步`;
+      msgEl.style.display = "block";
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "同步";
+  }
+}
+
+/* =========================================================================
+   畫面與 A4 報表渲染
+   ========================================================================= */
+function fmtMoney(n) {
+  return (Number(n) || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function fmtShort(n) {
+  const v = Number(n) || 0;
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+}
+
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function calculateMonth() {
+  const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+  const firstDow = new Date(currentYear, currentMonth - 1, 1).getDay();
+  const days = [];
+  const monthPhs = [];
+
+  let workDays = 0, sunDays = 0, phDays = 0, leaveDays = 0, totalFare = 0;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const info = resolveDay(currentYear, currentMonth, d);
+    days.push(info);
+    totalFare += info.fare;
+    if (info.officialPh) {
+      monthPhs.push({ day: d, dow: info.dow, name: info.officialPh });
+    }
+    if (info.fare > 0) workDays++;
+    else if (info.type === "SUN") sunDays++;
+    else if (info.type === "PH") phDays++;
+    else leaveDays++;
+  }
+
+  const mState = getMonthSession(currentYear, currentMonth);
+  let subTotal = 0;
+  let overCap = false;
+  mState.receipts.forEach(r => {
+    const v = parseFloat(r.amount);
+    if (!isNaN(v)) {
+      subTotal += v;
+      if ((r.desc || "").toLowerCase().includes("mobile") && v > 100) overCap = true;
+    }
+  });
+
+  subTotal = Math.round(subTotal * 100) / 100;
+  totalFare = Math.round(totalFare * 100) / 100;
+  const grandTotal = Math.round((subTotal + totalFare) * 100) / 100;
+
+  return {
+    daysInMonth, firstDow, days, monthPhs,
+    workDays, sunDays, phDays, leaveDays,
+    totalFare, receipts: mState.receipts, subTotal, grandTotal, overCap
+  };
+}
+
+function renderPreviewAndTotals() {
+  const c = calculateMonth();
+  const sheet = document.getElementById("a4Sheet");
+  sheet.className = "a4-sheet" + (c.receipts.length > 13 ? " compact-mode" : "");
+
+  const cleanName = (employeeName || "").trim();
+  const nameHtml = cleanName
+    ? `<div class="doc-name">Name: ${esc(cleanName)}</div>`
+    : `<div class="doc-name"><span class="doc-name-placeholder">Name: </span></div>`;
+
+  const slots = new Array(42).fill(null);
+  for (let i = 0; i < c.days.length; i++) {
+    slots[c.firstDow + i] = c.days[i];
+  }
+
+  let calRows = "";
+  for (let w = 0; w < 6; w++) {
+    let tds = "";
+    for (let col = 0; col < 7; col++) {
+      const cell = slots[w * 7 + col];
+      if (!cell) {
+        tds += `<td class="doc-cal-cell empty-cell"><div class="doc-day-num"></div><div class="doc-day-status"></div></td>`;
+      } else {
+        const cls = (cell.label && cell.label.length >= 4) ? "lbl-compact" : "";
+        const rightTxt = cell.fare > 0 ? `$ ${fmtShort(cell.fare)}` : (cell.showDash ? "$-" : "");
+        tds += `<td class="doc-cal-cell" onclick="toggleDay(${cell.day})" title="點擊切換：休假 ⇄ 車資">
+          <div class="doc-day-num">${cell.day}</div>
+          <div class="doc-day-status">
+            <span class="${cls}">${esc(cell.label)}</span>
+            <span>${esc(rightTxt)}</span>
+          </div>
+        </td>`;
+      }
+    }
+    calRows += `<tr>${tds}</tr>`;
+  }
+
+  const rowCount = Math.max(3, c.receipts.length);
+  let rcptRows = "";
+  for (let i = 0; i < rowCount; i++) {
+    const r = c.receipts[i];
+    const hasContent = r && (r.date || r.desc || (r.amount !== "" && r.amount !== null && r.amount !== undefined));
+    if (!hasContent) {
+      rcptRows += `<tr><td class="col-date"></td><td class="col-desc"></td><td></td></tr>`;
+    } else {
+      const amt = parseFloat(r.amount);
+      const amtHtml = !isNaN(amt)
+        ? `<div class="acct-cell"><span>$</span><span>${fmtMoney(amt)}</span></div>`
+        : "";
+      rcptRows += `<tr>
+        <td class="col-date">${esc(r.date || "")}</td>
+        <td class="col-desc">${esc(r.desc || "")}</td>
+        <td>${amtHtml}</td>
+      </tr>`;
+    }
+  }
+
+  sheet.innerHTML = `
+    ${nameHtml}
+    <table class="doc-cal">
+      <colgroup>
+        <col style="width:14.2857%" /><col style="width:14.2857%" /><col style="width:14.2857%" />
+        <col style="width:14.2857%" /><col style="width:14.2857%" /><col style="width:14.2857%" /><col style="width:14.2857%" />
+      </colgroup>
+      <thead>
+        <tr><th colspan="7" class="doc-cal-ym">${currentYear} 年 ${currentMonth} 月</th></tr>
+        <tr><th colspan="7" class="doc-cal-sub">車資</th></tr>
+        <tr>
+          <th class="doc-cal-dow">SUN</th><th class="doc-cal-dow">MON</th><th class="doc-cal-dow">TUE</th>
+          <th class="doc-cal-dow">WED</th><th class="doc-cal-dow">THU</th><th class="doc-cal-dow">FRI</th><th class="doc-cal-dow">SAT</th>
+        </tr>
+      </thead>
+      <tbody>${calRows}</tbody>
+    </table>
+
+    <div class="doc-rcpt-wrap">
+      <table class="doc-rcpt">
+        <colgroup><col style="width:25%" /><col style="width:50%" /><col style="width:25%" /></colgroup>
+        <thead>
+          <tr><th colspan="3" class="doc-rcpt-title">全部單據</th></tr>
+          <tr><th class="doc-rcpt-hdr">Date</th><th class="doc-rcpt-hdr">Receipt</th><th class="doc-rcpt-hdr">Amount</th></tr>
+        </thead>
+        <tbody>
+          ${rcptRows}
+          <tr>
+            <td class="col-date"></td>
+            <td class="col-sub-lbl">Sub Total:</td>
+            <td><div class="acct-cell"><span>$</span><span>${fmtMoney(c.subTotal)}</span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="doc-summary-wrap">
+      <table class="doc-summary">
+        <colgroup>
+          <col style="width:14.286%" /><col style="width:21.428%" /><col style="width:14.286%" />
+          <col style="width:14.286%" /><col style="width:14.286%" /><col style="width:21.428%" />
+        </colgroup>
+        <tbody>
+          <tr>
+            <td class="sum-lbl-left">全部單據</td>
+            <td class="sum-single-ul"><div class="acct-cell"><span>$</span><span>${fmtMoney(c.subTotal)}</span></div></td>
+            <td class="sum-lbl">+ &nbsp;車資</td>
+            <td class="sum-single-ul"><div class="acct-cell"><span>$</span><span>${fmtMoney(c.totalFare)}</span></div></td>
+            <td class="sum-lbl">= &nbsp;總數</td>
+            <td class="sum-double-ul"><div class="acct-cell"><span>$</span><span>${fmtMoney(c.grandTotal)}</span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  document.getElementById("txtSubTotal").textContent = `$ ${fmtMoney(c.subTotal)}`;
+  document.getElementById("txtFareDesc").textContent = `+ 車資 (${c.workDays} 日)`;
+  document.getElementById("txtFareTotal").textContent = `$ ${fmtMoney(c.totalFare)}`;
+  document.getElementById("txtGrandTotal").textContent = `$ ${fmtMoney(c.grandTotal)}`;
+  document.getElementById("capTip").style.display = c.overCap ? "flex" : "none";
+  document.getElementById("calSummary").innerHTML =
+    `<span>車資 ${c.workDays} 日</span>` +
+    `<span>日休 ${c.sunDays} · 假期 ${c.phDays} · 休假 ${c.leaveDays}</span>`;
+}
+
+function renderMiniCalendarOnly() {
+  const c = calculateMonth();
+  let html = DOW_EN.map(d => `<div class="mini-dow">${d}</div>`).join("");
+  for (let i = 0; i < c.firstDow; i++) {
+    html += `<div class="mini-day empty"></div>`;
+  }
+  c.days.forEach(d => {
+    let cls = "st-leave";
+    if (d.fare > 0) cls = "st-work";
+    else if (d.type === "SUN") cls = "st-sun";
+    else if (d.type === "PH") cls = "st-ph";
+
+    const tag = d.fare > 0 ? `$${fmtShort(d.fare)}` : d.label;
+    html += `<div class="mini-day ${cls}" onclick="toggleDay(${d.day})" title="${esc(d.officialPh || '點擊切換休假／車資')}">
+      <div class="md-num">${d.day}</div>
+      <div class="md-tag">${esc(tag)}</div>
+    </div>`;
+  });
+  document.getElementById("miniCal").innerHTML = html;
+}
+
+function renderAll() {
+  const now = new Date();
+  const isSysMonth = (currentYear === now.getFullYear() && currentMonth === (now.getMonth() + 1));
+  document.getElementById("ymDisplay").textContent = `${currentYear} 年 ${currentMonth} 月`;
+  document.getElementById("btnGoToday").style.display = isSysMonth ? "none" : "inline-flex";
+
+  const c = calculateMonth();
+
+  const phEl = document.getElementById("phTags");
+  if (c.monthPhs.length === 0) {
+    phEl.innerHTML = `<span style="font-size:11.5px;color:var(--muted);">無</span>`;
+  } else {
+    phEl.innerHTML = c.monthPhs.map(h =>
+      `<span class="ph-tag">${currentMonth}月${h.day}日 ${esc(h.name)}</span>`
+    ).join("");
+  }
+
+  renderMiniCalendarOnly();
+
+  const listEl = document.getElementById("rcptList");
+  listEl.innerHTML = c.receipts.map((r, i) => `
+    <div class="rcpt-row">
+      <div class="date-wrap">
+        <input type="text" value="${esc(r.date || "")}" placeholder="日期"
+               oninput="editReceipt(${i}, 'date', this.value)" />
+        <button type="button" class="date-btn" onclick="openDatePicker(${i})" title="選取日期">📅</button>
+        <input type="date" id="dp_${i}" class="date-native" tabindex="-1"
+               onchange="pickReceiptDate(${i}, this.value)" />
+      </div>
+      <input type="text" value="${esc(r.desc || "")}" placeholder="項目"
+             oninput="editReceipt(${i}, 'desc', this.value)" />
+      <input type="number" step="0.01" min="0" value="${r.amount === '' || r.amount === null || r.amount === undefined ? '' : r.amount}"
+             placeholder="金額" oninput="editReceipt(${i}, 'amount', this.value)" />
+      <button class="btn-del" onclick="removeReceipt(${i})" title="刪除">✕</button>
+    </div>
+  `).join("");
+
+  renderPreviewAndTotals();
+}
+
+function exportPdf() {
+  if (!(employeeName || "").trim()) {
+    if (confirm("尚未輸入姓名，是否返回填寫？")) {
+      document.getElementById("inpName").focus();
+      return;
+    }
+  }
+  document.title = "P1";
+  window.print();
+}
+
+// 初始化並持續自動追蹤系統月份（如跨月未手動切換亦會自動更新）
+(function init() {
+  if (!syncedYears.has(currentYear)) {
+    syncHolidays(true);
+  }
+  renderAll();
+
+  setInterval(() => {
+    if (!userManuallyShiftedMonth) {
+      const now = new Date();
+      const ny = now.getFullYear();
+      const nm = now.getMonth() + 1;
+      if (ny !== currentYear || nm !== currentMonth) {
+        currentYear = ny;
+        currentMonth = nm;
+        if (!syncedYears.has(currentYear)) syncHolidays(true);
+        renderAll();
+      }
+    }
+  }, 60000);
+})();
+</script>
+</body>
+</html>
